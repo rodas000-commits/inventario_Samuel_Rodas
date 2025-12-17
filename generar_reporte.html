@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Generar Reporte de Inventario</title>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <style>
+        /* ESTILOS DARK MODE */
+        body {
+            background-color: #121212; 
+            color: #E0E0E0; 
+        }
+        nav.indigo.darken-4 {
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4); 
+        }
+        h3, h4 {
+            color: #BB86FC;
+            font-weight: 300;
+        }
+        /* Contenedores de las secciones de reporte */
+        .report-section {
+            padding: 20px;
+            margin-bottom: 30px;
+            border-radius: 8px;
+            background-color: #1E1E1E; /* Fondo oscuro para las secciones */
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+            color: #E0E0E0;
+        }
+        .report-section h4 {
+            color: #BB86FC;
+        }
+        .low-stock-item {
+            font-weight: bold;
+            color: #FFEB3B; 
+        }
+        /* Alerta de bajo stock */
+        .report-section.red.lighten-5 {
+            background-color: #420000 !important; 
+            color: #FFCDD2;
+        }
+        .report-section.red.lighten-5 h4 {
+            color: #FF5252;
+        }
+        
+        .responsive-table {
+            color: #E0E0E0;
+        }
+        .responsive-table th {
+            color: #BB86FC;
+        }
+        
+        
+        @media print {
+            nav, .btn-print, .fixed-action-btn, .footer-content {
+                display: none;
+            }
+            .container {
+                margin-top: 0;
+            }
+            
+            body, .report-section {
+                background-color: #ffffff !important;
+                color: #000000 !important;
+            }
+            .report-section {
+                box-shadow: none;
+                border: 1px solid #ccc;
+            }
+            .responsive-table th, .responsive-table td {
+                border-color: #000000 !important;
+                color: #000000 !important;
+            }
+            h3, h4 {
+                color: #000000 !important;
+            }
+            .low-stock-item {
+                 color: #CC0000 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="indigo darken-4">
+        <div class="nav-wrapper container">
+            <a href="inventario_admin.html" class="brand-logo">Generación de Reportes</a>
+            <ul id="nav-mobile" class="right hide-on-med-and-down">
+                <li><a href="inventario_admin.html"><i class="material-icons left">arrow_back</i>Volver al Panel</a></li>
+            </ul>
+        </div>
+    </nav>
+    
+    <div class="container" style="margin-top: 40px;">
+        <h3 class="center-align">Reporte de Inventario Actual</h3>
+        <p class="center-align flow-text grey-text text-lighten-2">Resumen ejecutivo y detalles del stock.</p>
+        
+        <div class="center-align btn-print" style="margin-bottom: 30px;">
+            <button class="btn-large waves-effect waves-light green darken-2" onclick="window.print()">
+                <i class="material-icons left">print</i> Imprimir Reporte
+            </button>
+        </div>
+
+        <div class="row report-section">
+            <h4 class="center-align">Métricas Clave</h4>
+            <div class="col s12 m4 center-align">
+                <p class="flow-text">Productos:</p>
+                <h4 class="indigo-text text-lighten-2" id="report-metric-products">0</h4>
+            </div>
+            <div class="col s12 m4 center-align">
+                <p class="flow-text">Unidades en Stock:</p>
+                <h4 class="red-text text-lighten-2" id="report-metric-stock">0</h4>
+            </div>
+            <div class="col s12 m4 center-align">
+                <p class="flow-text">Valor del inventario:</p>
+                <h4 class="green-text text-lighten-2" id="report-metric-value">$ 0</h4>
+            </div>
+        </div>
+
+        <div class="row report-section red lighten-5" id="low-stock-alert" style="display:none;">
+            <h4 class="center-align">
+                <i class="material-icons medium">warning</i> ALERTA DE STOCK BAJO
+            </h4>
+            <p class="center-align">Los siguientes productos tienen un stock inferior a 10 unidades:</p>
+            <ul class="collection with-header" id="low-stock-list" style="background-color: transparent; border: none;">
+                </ul>
+        </div>
+
+        <div class="row report-section">
+            <h4 class="center-align">Detalle Completo</h4>
+            <div class="col s12">
+                <table class="highlight responsive-table striped"> 
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Stock</th>
+                            <th>Precio Unitario</th>
+                            <th>Valor Total</th> 
+                        </tr>
+                    </thead>
+                    <tbody id="reportTableBody">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="footer-content center-align grey-text text-lighten-1" style="margin-top: 50px; padding-bottom: 20px;">
+            <p>Reporte generado el <span id="report-date"></span>.</p>
+        </div>
+        
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
+    
+    <script>
+        const LOW_STOCK_THRESHOLD = 10; 
+
+        function getInventory() {
+            const inventory = localStorage.getItem('inventory');
+            return inventory ? JSON.parse(inventory) : [];
+        }
+
+        function generateReport() {
+            const inventory = getInventory();
+            const tableBody = document.getElementById('reportTableBody');
+            const lowStockList = document.getElementById('low-stock-list');
+            const lowStockAlert = document.getElementById('low-stock-alert');
+
+            tableBody.innerHTML = '';
+            lowStockList.innerHTML = '';
+            
+            let totalStock = 0;
+            let totalValue = 0;
+            let lowStockCount = 0;
+
+            inventory.forEach(product => {
+                const subtotal = product.cantidad * product.precio;
+                totalStock += product.cantidad;
+                totalValue += subtotal;
+
+                
+                const formattedPrice = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP' }).format(product.precio);
+                const formattedSubtotal = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP' }).format(subtotal);
+
+                const row = tableBody.insertRow();
+                row.innerHTML = `
+                    <td>${product.id}</td>
+                    <td>${product.nombre}</td>
+                    <td>${product.cantidad}</td>
+                    <td>${formattedPrice}</td>
+                    <td>${formattedSubtotal}</td>
+                `;
+
+                // Revisar bajo stock
+                if (product.cantidad < LOW_STOCK_THRESHOLD) {
+                    lowStockCount++;
+                    const listItem = document.createElement('li');
+                    listItem.classList.add('collection-item', 'low-stock-item');
+                    listItem.textContent = `ID ${product.id}: ${product.nombre} (Solo quedan ${product.cantidad} unidades)`;
+                    lowStockList.appendChild(listItem);
+                }
+            });
+
+            
+            if (lowStockCount > 0) {
+                lowStockAlert.style.display = 'block';
+            } else {
+                lowStockAlert.style.display = 'none';
+            }
+            
+            
+            const formattedTotalValue = new Intl.NumberFormat('es-CO', { 
+                style: 'currency', 
+                currency: 'COP', 
+                minimumFractionDigits: 0
+            }).format(totalValue);
+
+            document.getElementById('report-metric-products').textContent = inventory.length;
+            document.getElementById('report-metric-stock').textContent = totalStock.toLocaleString('es-CO');
+            document.getElementById('report-metric-value').textContent = formattedTotalValue;
+
+            // Fecha del reporte
+            document.getElementById('report-date').textContent = new Date().toLocaleDateString('es-CO', { 
+                year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            generateReport();
+        });
+    </script>
+</body>
+</html>

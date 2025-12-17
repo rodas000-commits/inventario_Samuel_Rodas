@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Acceso al Administrador</title>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <style>
+        /* ESTILO OSCURO*/
+        body {
+            background: linear-gradient(135deg, #121212 0%, #1F1F1F 100%);
+            display: flex;
+            min-height: 100vh;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        main {
+            flex: 1 0 auto;
+            display: flex;
+            width: 100%;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .login-card {
+            background-color: #1E1E1E !important; 
+            color: #E0E0E0;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            padding: 30px;
+        }
+        h4 {
+            color: #BB86FC; 
+            font-weight: 300;
+        }
+        
+        .input-field input {
+            color: #E0E0E0 !important;
+            border-bottom: 1px solid #BB86FC !important;
+            box-shadow: 0 1px 0 0 #BB86FC !important;
+        }
+        .input-field input:focus {
+            border-bottom: 1px solid #00E676 !important; 
+            box-shadow: 0 1px 0 0 #00E676 !important;
+        }
+        .input-field label, .input-field i.prefix {
+            color: #BB86FC !important;
+        }
+        .btn-large {
+            background-color: #BB86FC !important;
+        }
+        .btn-large:hover {
+            background-color: #6200EE !important;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <div class="row" style="width: 100%;">
+            <div class="col s12 m6 offset-m3 l4 offset-l4">
+                <div class="card login-card">
+                    <div class="card-content center-align">
+                        <i class="material-icons large" style="color: #BB86FC;">lock_open</i>
+                        <h4>Acceso al Sistema de Inventario</h4>
+                        <form id="loginForm">
+                            <div class="input-field">
+                                <i class="material-icons prefix">person</i>
+                                <input id="username" type="text" class="validate" required>
+                                <label for="username">Usuario</label>
+                            </div>
+                            <div class="input-field">
+                                <i class="material-icons prefix">vpn_key</i>
+                                <input id="password" type="password" class="validate" required>
+                                <label for="password">Contraseña</label>
+                            </div>
+                            <button class="btn-large waves-effect waves-light" type="submit" style="margin-top: 30px;">
+                                Ingresar
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
+    <script>
+        
+        if (!localStorage.getItem('admin_username')) {
+            // correo y contraseña: sistemainventario@gmail.com - 12345
+            localStorage.setItem('admin_username', 'sistemainventario@gmail.com');
+            localStorage.setItem('admin_password', '12345');
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            const storedUsername = localStorage.getItem('admin_username');
+            const storedPassword = localStorage.getItem('admin_password');
+
+            if (username === storedUsername && password === storedPassword) {
+                M.toast({html: 'Acceso concedido. Redirigiendo...', classes: 'green darken-3'});
+                
+                
+                setTimeout(() => {
+                    window.location.href = 'inventario_admin.html';
+                }, 1000);
+            } else {
+                M.toast({html: 'Error de credenciales. Intente de nuevo.', classes: 'red darken-3'});
+            }
+        });
+    </script>
+</body>
+</html>

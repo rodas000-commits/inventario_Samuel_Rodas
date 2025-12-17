@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Inventario y Administración</title>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <style>
+        /* ESTILOS OSCURO */
+        body {
+            background-color: #121212; 
+            color: #E0E0E0; 
+        }
+        nav.indigo.darken-4 {
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4); 
+        }
+        h3, h4 {
+            color: #BB86FC; 
+            font-weight: 300;
+        }
+        
+        .summary-card {
+            background-color: #1E1E1E !important; 
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .summary-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+        }
+        
+        .card.summary-card p, .card.summary-card h4 {
+            color: #E0E0E0; 
+        }
+        
+        .product-miniature {
+            width: 50px;
+            height: 50px;
+            object-fit: cover;
+            border-radius: 4px;
+        }
+        
+        .responsive-table {
+            background-color: #1E1E1E; 
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+            color: #E0E0E0; 
+        }
+        .responsive-table th {
+            color: #BB86FC; 
+        }
+
+        
+        #searchInput {
+            color: #FFFFFF !important; 
+            border-bottom-color: #BB86FC !important; 
+        }
+        
+        #searchInput:focus {
+            border-bottom-color: #00E676 !important; 
+            box-shadow: 0 1px 0 0 #00E676 !important;
+        }
+        
+        
+        #loader-wrapper {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1000; 
+            background-color: #121212; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            opacity: 1;
+            transition: opacity 0.5s ease-out;
+        }
+        #loader-wrapper.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+        .loader-content h4 {
+            color: #00E676; 
+            margin-top: 30px;
+        }
+        
+        .gif-tarjeta-grafica {
+            width: 250px; 
+            height: auto; 
+            object-fit: contain; 
+            margin-bottom: 20px; 
+        }
+
+        
+        #main-content {
+            opacity: 0;
+            transition: opacity 1s;
+        }
+        #main-content.loaded {
+            opacity: 1;
+        }
+        
+    </style>
+</head>
+<body>
+    
+    <div id="loader-wrapper">
+        <div class="loader-content center-align">
+            
+            <img src="tarjeta_grafica_carga.gif" alt="Cargando base de datos" class="gif-tarjeta-grafica">
+            
+            <h4 class="center-align">Cargando Base de Datos...</h4>
+            <p>Por favor, espere 2 segundos.</p>
+        </div>
+    </div>
+    
+    <div id="main-content">
+        
+        <nav class="indigo darken-4">
+            <div class="nav-wrapper container">
+                <a href="inventario_admin.html" class="brand-logo">Sistema de inventario</a>
+                <ul id="nav-mobile" class="right hide-on-med-and-down">
+                    <li><a href="index.html"><i class="material-icons left">exit_to_app</i>Cerrar Sesión</a></li>
+                </ul>
+            </div>
+        </nav>
+        
+        <div class="container" style="margin-top: 40px;">
+            <h3 class="center-align">Panel de Gestión</h3>
+            
+            <div class="row">
+                <div class="col s12 m4">
+                    <div class="card summary-card center-align">
+                        <div class="card-content">
+                            <span class="card-title"><i class="material-icons large indigo-text text-lighten-2">category</i></span>
+                            <h4 id="metric-products">0</h4>
+                            <p class="flow-text">Productos</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col s12 m4">
+                    <div class="card summary-card center-align">
+                        <div class="card-content">
+                            <span class="card-title"><i class="material-icons large red-text text-lighten-2">storage</i></span>
+                            <h4 id="metric-stock">0</h4>
+                            <p class="flow-text">Stock Total de Unidades</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col s12 m4">
+                    <div class="card summary-card center-align">
+                        <div class="card-content">
+                            <span class="card-title"><i class="material-icons large green-text text-lighten-2">monetization_on</i></span>
+                            <h4 id="metric-value">$ 0</h4>
+                            <p class="flow-text">Valor del inventario</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row" style="margin-top: 20px;">
+                <div class="col s12 m6 offset-m3">
+                    <div class="input-field">
+                        <i class="material-icons prefix">search</i>
+                        <input id="searchInput" type="text" class="validate"> 
+                        <label for="searchInput">Buscar por ID o Nombre de Producto</label>
+                    </div>
+                </div>
+            </div>
+            <h4 style="margin-top: 40px;">Inventario completo</h4>
+            
+            <div class="row">
+                <div class="col s12">
+                    <table id="inventoryTable" class="highlight centered responsive-table striped"> 
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Imagen</th>
+                                <th>Nombre</th>
+                                <th>Cantidad</th>
+                                <th>Precio</th>
+                                <th>Categoría</th>
+                                <th>Acciones</th> 
+                            </tr>
+                        </thead>
+                        <tbody id="inventoryTableBody">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+            
+        </div>
+        
+        <div class="fixed-action-btn">
+            <a href="agregar_producto.html" class="btn-floating btn-large red darken-2 tooltipped" data-position="left" data-tooltip="Agregar Nuevo Producto">
+                <i class="large material-icons">add</i>
+            </a>
+            <ul>
+                <li><a href="generar_reporte.html" class="btn-floating indigo darken-4 tooltipped" data-position="left" data-tooltip="Generar Reporte"><i class="material-icons">library_books</i></a></li>
+            </ul>
+        </div>
+        
+    </div> 
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
+    
+    <script>
+        function getInventory() {
+            let inventory = localStorage.getItem('inventory');
+            if (!inventory) {
+                // Inventario inicial 
+                inventory = [
+                    { 
+                        id: 101, nombre: 'Monitor LED 24"', cantidad: 45, precio: 1800000, categoria: 'Monitores', proveedor: 'Proveedor A', descripcion: 'Monitor Full HD.', 
+                        imagen_url: 'https://compucentro.co/wp-content/uploads/Diseno-sin-titulo-6.jpg' 
+                    },
+                    { 
+                        id: 102, nombre: 'Teclado Mecánico', cantidad: 80, precio: 350000, categoria: 'Periféricos', proveedor: 'Proveedor B', descripcion: 'Switches táctiles.',
+                        imagen_url: 'https://m.media-amazon.com/images/I/41T3rEw5N8L.jpg' 
+                    },
+                    { 
+                        id: 103, nombre: 'Tarjeta Gráfica RTX 4070', cantidad: 12, precio: 5500000, categoria: 'Componentes', proveedor: 'Proveedor C', descripcion: 'GPU de alta gama.',
+                        imagen_url: 'https://m.media-amazon.com/images/I/71X8k4j-QhL._AC_UF894,1000_QL80_.jpg' 
+                    }
+                ];
+                localStorage.setItem('inventory', JSON.stringify(inventory));
+            } else {
+                inventory = JSON.parse(inventory);
+            }
+            return inventory;
+        }
+
+        function updateMetrics(inventory) {
+            let totalStock = 0;
+            let totalValue = 0;
+            
+            inventory.forEach(p => {
+                totalStock += p.cantidad;
+                totalValue += p.cantidad * p.precio;
+            });
+
+            const formattedValue = new Intl.NumberFormat('es-CO', { 
+                style: 'currency', 
+                currency: 'COP', 
+                minimumFractionDigits: 0
+            }).format(totalValue);
+
+            document.getElementById('metric-products').textContent = inventory.length;
+            document.getElementById('metric-stock').textContent = totalStock.toLocaleString('es-CO');
+            document.getElementById('metric-value').textContent = formattedValue;
+        }
+
+        
+         
+         
+         
+        function renderInventoryTable(filterText = '') {
+            const inventory = getInventory();
+            const tableBody = document.getElementById('inventoryTableBody');
+            tableBody.innerHTML = ''; 
+            
+            updateMetrics(inventory); 
+
+            const lowerCaseFilter = filterText.toLowerCase().trim();
+
+            const filteredInventory = inventory.filter(product => {
+                if (lowerCaseFilter === '') {
+                    return true;
+                }
+                
+                const idMatch = String(product.id).includes(lowerCaseFilter);
+                const nameMatch = product.nombre.toLowerCase().includes(lowerCaseFilter);
+                
+                return idMatch || nameMatch;
+            });
+
+            if (filteredInventory.length === 0) {
+                 tableBody.innerHTML = `<tr><td colspan="7" class="center-align" style="color:#BB86FC;">No se encontraron productos que coincidan con la búsqueda.</td></tr>`;
+            } else {
+                filteredInventory.forEach(product => {
+                    const row = tableBody.insertRow();
+                    
+                    const formattedPrice = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP' }).format(product.precio);
+
+                    row.innerHTML = `
+                        <td>${product.id}</td>
+                        <td><img src="${product.imagen_url}" alt="${product.nombre}" class="product-miniature"></td>
+                        <td>${product.nombre}</td>
+                        <td>${product.cantidad}</td>
+                        <td>${formattedPrice}</td>
+                        <td>${product.categoria}</td>
+                        <td>
+                            <a href="editar_producto.html?id=${product.id}" class="btn-small waves-effect waves-light deep-orange darken-3 tooltipped" data-position="top" data-tooltip="Editar">
+                                <i class="material-icons">edit</i>
+                            </a>
+                            <a href="#" onclick="eliminarProducto(${product.id})" class="btn-small waves-effect waves-light red darken-3 tooltipped" data-position="top" data-tooltip="Eliminar">
+                                <i class="material-icons">delete</i>
+                            </a>
+                        </td>
+                    `;
+                });
+            }
+            
+            M.Tooltip.init(document.querySelectorAll('.tooltipped'));
+            M.FloatingActionButton.init(document.querySelectorAll('.fixed-action-btn'));
+        }
+
+        function eliminarProducto(id) {
+            if (confirm(`¿Estás seguro de que quieres eliminar el producto ID ${id}?`)) {
+                let inventory = getInventory();
+                
+                inventory = inventory.filter(p => p.id !== id);
+                
+                localStorage.setItem('inventory', JSON.stringify(inventory));
+                
+                M.toast({html: `Producto ID ${id} eliminado.`, classes: 'red darken-3'});
+                
+                const currentFilter = document.getElementById('searchInput').value || '';
+                renderInventoryTable(currentFilter); 
+            }
+        }
+        
+        function initializePage() {
+            const loadingDuration = 2000; 
+
+            const searchInput = document.getElementById('searchInput');
+            if (searchInput) {
+                searchInput.addEventListener('keyup', (e) => {
+                    renderInventoryTable(e.target.value);
+                });
+                M.updateTextFields();
+            }
+
+            renderInventoryTable();
+
+            setTimeout(() => {
+                const loader = document.getElementById('loader-wrapper');
+                const mainContent = document.getElementById('main-content');
+
+                loader.classList.add('hidden');
+                mainContent.classList.add('loaded');
+                
+                setTimeout(() => {
+                    loader.remove();
+                }, 500); 
+                
+            }, loadingDuration);
+        }
+
+        document.addEventListener('DOMContentLoaded', initializePage);
+    </script>
+</body>
+</html>
